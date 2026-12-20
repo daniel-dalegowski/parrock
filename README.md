@@ -125,6 +125,21 @@ From the shell, `models` opens the same browser for both providers. For Phala mo
   <img src="assets/parrock-models-browser.png" alt="The model browser on its OpenRouter tab, searching for deep: a sortable table of prices, context size and date added, above a details panel for the selected model" width="700">
 </p>
 
+## Colors
+
+[`palette.json`](palette.json) sets the colors of the launch banner, the container terminal (background, cursor, selection and the 16 ANSI colors), the shell prompt, tmux, the model browser and the `parrock` theme in OpenCode.
+
+To change some of them, put just those in `~/.config/parrock/palette.json`, then run `parrock --rebuild` and start a new container. For example, for a dark green container:
+
+```json
+{ "roles": { "background": "#0f2418", "surface": "#163322", "raised": "#1f4530" } }
+```
+
+- A color is `#rrggbb`, a name from `colors` or `roles`, `terminal.NAME` or `ansi.NAME`.
+- `colors` names the colors, `roles` says what each is for, and each entry in `components` picks from them.
+- The terminal's colors are restored when you leave the container shell, including when `parrock` is killed. To keep your own colors, set `PARROCK_TERM_COLORS=0`, or `"terminal": { "apply": false }` in the palette. `NO_COLOR` does the same.
+- `term-pal`, a separate tool, previews and edits the palette without rebuilding.
+
 ## Included by default in the container
 
 **Base image:** Debian trixie.

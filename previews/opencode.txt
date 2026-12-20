@@ -1,0 +1,26 @@
+
+  {{primary on backgroundElement}}┃ {{text on backgroundElement}}fix the empty-list crash in app.py               {{fill}}
+
+  {{text}}The function indexes into an empty list. Fixing it now.
+  {{bold markdownHeading}}## Plan{{}}
+  {{markdownListItem}}- {{markdownText}}Guard the {{markdownCode}}items[0]{{markdownText}} access, see {{markdownLinkText}}docs {{underline markdownLink}}(https://example.com){{}}
+  {{markdownListEnumeration}}1. {{bold markdownStrong}}Test{{}} the {{italic markdownEmph}}empty{{}} case
+  {{markdownBlockQuote}}> Small change, no new dependencies.{{}}
+  {{markdownHorizontalRule}}─────────────────────────────────────────{{}}
+
+  {{textMuted on backgroundPanel}}← Edit src/app.py{{fill}}
+  {{diffHunkHeader on backgroundPanel}}@@ -10,4 +10,4 @@{{fill}}
+  {{diffLineNumber on diffContextBg}} 10 {{text on diffContextBg}}  {{syntaxKeyword on diffContextBg}}def {{syntaxFunction on diffContextBg}}first{{syntaxPunctuation on diffContextBg}}({{syntaxVariable on diffContextBg}}items{{syntaxPunctuation on diffContextBg}}: {{syntaxType on diffContextBg}}list{{syntaxPunctuation on diffContextBg}}):{{fill}}
+  {{diffLineNumber on diffRemovedLineNumberBg}} 11 {{diffRemoved on diffRemovedBg}}-     {{syntaxKeyword on diffRemovedBg}}return {{syntaxVariable on diffRemovedBg}}items{{syntaxPunctuation on diffRemovedBg}}[{{diffHighlightRemoved on diffRemovedBg}}0{{syntaxPunctuation on diffRemovedBg}}]{{fill}}
+  {{diffLineNumber on diffAddedLineNumberBg}} 11 {{diffAdded on diffAddedBg}}+     {{syntaxKeyword on diffAddedBg}}return {{syntaxVariable on diffAddedBg}}items{{syntaxPunctuation on diffAddedBg}}[{{syntaxNumber on diffAddedBg}}0{{syntaxPunctuation on diffAddedBg}}] {{diffHighlightAdded on diffAddedBg}}if items else None{{fill}}
+  {{diffLineNumber on diffContextBg}} 12 {{text on diffContextBg}}  {{syntaxComment on diffContextBg}}# {{syntaxString on diffContextBg}}"returns None" {{syntaxOperator on diffContextBg}}= {{syntaxComment on diffContextBg}}when empty{{fill}}
+  {{diffContext on diffContextBg}} unchanged lines hidden{{fill}}
+
+  {{success}}✓ tests passed{{}}   {{warning}}! 1 warning{{}}   {{error}}✗ 0 errors{{}}   {{info}}i info{{}}
+  {{markdownImage}}![{{markdownImageText}}diagram{{markdownImage}}]{{}}  {{markdownCodeBlock}}pytest -q{{}}
+
+  {{borderActive}}┃{{fill}}
+  {{borderActive}}┃ {{textMuted}}Ask anything...{{}}
+  {{borderActive}}┃ {{primary}}Build{{textMuted}} · {{secondary}}GLM 5.3{{textMuted}} · {{accent}}OpenRouter{{}}
+  {{border}}╹▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀{{}}
+  {{borderSubtle}}────────────────{{}} {{textMuted}}esc interrupt   ctrl+p commands{{}}

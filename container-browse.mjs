@@ -47,11 +47,34 @@ const { values: opt, positionals } = parseArgs({
 const providers = { openrouter: 'OpenRouter (oc)', phala: 'Phala (ocp)' }
 const pages = { openrouter: 'https://openrouter.ai', phala: 'https://phala.com/models' }
 
-// The logo's gradient, pink to teal, plus the terminal's own green and yellow.
+// Colors generated from palette.json; outside the image, the defaults.
+function paletteColors() {
+  const defaults = {
+    price_in: '#ff87af', price_out: '#d787d7', price_cache: '#af87ff', context: '#87afff', added: '#5fd7ff',
+    hosts: '#d787d7', maker: '#00d7d7', free: '#87d787', varies: '#ffd75f', tab: '#ff87af', title: '#ff87af',
+    label: '#00d7d7', link: '#5fd7ff', prompt: '#ff87af', pointer: '#ff87af', match: '#00d7d7',
+    info: '#af87ff', border: '#af87ff', spinner: '#5fd7ff',
+  }
+  try {
+    return { ...defaults, ...JSON.parse(readFileSync('/usr/local/share/parrock/theme/models.json', 'utf8')) }
+  } catch {
+    return defaults
+  }
+}
+const hex = paletteColors()
+const truecolor = ['truecolor', '24bit'].includes(process.env.COLORTERM)
+const nearest = ([r, g, b]) => {
+  const step = v => (v < 48 ? 0 : v < 115 ? 1 : Math.floor((v - 35) / 40))
+  return 16 + 36 * step(r) + 6 * step(g) + step(b)
+}
+const channels = color => [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16))
+const C = Object.fromEntries(Object.entries(hex).map(([name, color]) =>
+  [name, truecolor ? `38;2;${channels(color).join(';')}` : `38;5;${nearest(channels(color))}`]))
+const fzfColor = name => (truecolor ? hex[name] : nearest(channels(hex[name])))
+
 let colored = !process.env.NO_COLOR
 const paint = (code, text) => (colored ? `\x1b[${code}m${text}\x1b[0m` : text)
-const [PINK, ORCHID, VIOLET, BLUE, SKY, TEAL] = [211, 176, 141, 111, 81, 44].map(n => `38;5;${n}`)
-const [GREEN, YELLOW, DIM, BOLD] = ['32', '33', '2', '1']
+const [DIM, BOLD] = ['2', '1']
 
 // What oc and ocp were built with; unknown (nothing gets marked) outside the image.
 function builtIn(file, provider) {
@@ -98,21 +121,21 @@ const hosts = m => [...m.providers]
 
 // In screen order. 'first' is the direction of the first press: 1 ascending, -1 descending.
 const columns = [
-  { sort: 'in', key: 'alt-i', title: 'IN$', width: 6, color: PINK, first: 1,
+  { sort: 'in', key: 'alt-i', title: 'IN$', width: 6, color: C.price_in, first: 1,
     value: m => amount(m.pricing.prompt), text: m => dollars(m.pricing.prompt) },
-  { sort: 'out', key: 'alt-o', title: 'OUT$', width: 6, color: ORCHID, first: 1,
+  { sort: 'out', key: 'alt-o', title: 'OUT$', width: 6, color: C.price_out, first: 1,
     value: m => amount(m.pricing.completion), text: m => dollars(m.pricing.completion) },
-  { sort: 'cache', key: 'alt-h', title: 'CACHE$', width: 6, color: VIOLET, first: 1,
+  { sort: 'cache', key: 'alt-h', title: 'CACHE$', width: 6, color: C.price_cache, first: 1,
     value: m => amount(m.pricing.input_cache_read), text: m => dollars(m.pricing.input_cache_read) },
-  { sort: 'context', key: 'alt-c', title: 'CTX', width: 5, color: BLUE, first: -1,
+  { sort: 'context', key: 'alt-c', title: 'CTX', width: 5, color: C.context, first: -1,
     value: m => m.context_length, text: m => size(m.context_length) },
-  { sort: 'new', key: 'alt-n', title: 'ADDED', width: 10, color: SKY, first: -1,
+  { sort: 'new', key: 'alt-n', title: 'ADDED', width: 10, color: C.added, first: -1,
     value: m => m.created, text: m => date(m.created) },
   // Only Phala says who serves each model. Its own name goes first, the rest are counted.
-  { sort: 'hosts', key: 'alt-t', title: 'HOSTS', width: 11, color: ORCHID, first: 1, only: 'phala',
+  { sort: 'hosts', key: 'alt-t', title: 'HOSTS', width: 11, color: C.hosts, first: 1, only: 'phala',
     value: m => (m.providers?.length ? hosts(m).join() : null),
     text: m => (m.providers?.length ? hosts(m)[0] + (m.providers.length > 1 ? ` +${m.providers.length - 1}` : '') : '-') },
-  { sort: 'name', key: 'alt-m', title: 'MODEL', width: 0, color: TEAL, first: 1,
+  { sort: 'name', key: 'alt-m', title: 'MODEL', width: 0, color: C.maker, first: 1,
     value: m => m.id },
 ]
 
@@ -132,14 +155,14 @@ function ordered(models, { sort, reverse }) {
 
 function cell(c, m) {
   const text = c.text(m)
-  const color = text === 'free' ? GREEN : text === 'varies' ? YELLOW : text === '-' ? DIM : c.color
+  const color = text === 'free' ? C.free : text === 'varies' ? C.varies : text === '-' ? DIM : c.color
   return paint(color, text.padStart(c.width))
 }
 
 // The maker's part of the id is colored, so that models group visually.
 function label(m) {
   const slash = m.id.indexOf('/')
-  return paint(TEAL, m.id.slice(0, slash + 1)) + m.id.slice(slash + 1) + (m.fresh ? paint(YELLOW, ' *') : '')
+  return paint(C.maker, m.id.slice(0, slash + 1)) + m.id.slice(slash + 1) + (m.fresh ? paint(C.varies, ' *') : '')
 }
 
 // The full id comes last, after a tab, so fzf can hand it back.
@@ -159,7 +182,7 @@ const tabLabel = name => ` ${providers[name]} `
 
 function head(state) {
   const tabs = Object.keys(providers).filter(name => !state.only || name === state.only)
-    .map(name => paint(name === state.provider ? `${BOLD};7;${PINK}` : DIM, tabLabel(name))).join(' ')
+    .map(name => paint(name === state.provider ? `${BOLD};7;${C.tab}` : DIM, tabLabel(name))).join(' ')
   const keys = shownColumns(state.provider).map(c => `${c.key.slice(4)} ${c.sort}`).join(' · ')
   return [state.only ? tabs : `${tabs}  ${paint(DIM, 'tab: switch')}`, paint(DIM, `sort: alt + ${keys}`), titles(state)].join('\n')
 }
@@ -210,31 +233,31 @@ function details(m) {
   const scores = Object.entries(m.benchmarks?.artificial_analysis ?? {})
     .filter(([name, score]) => score !== null && /intelligence|coding|agentic/.test(name))
     .map(([name, score]) => `${name.replace('_index', '')} ${score}`)
-  const field = (name, value) => value && `${paint(`${BOLD};${TEAL}`, name.padEnd(13))}${value}`
+  const field = (name, value) => value && `${paint(`${BOLD};${C.label}`, name.padEnd(13))}${value}`
   const price = (name, value, color) => `${name} ${paint(color, dollars(value))}`
   return [
-    paint(`${BOLD};${PINK}`, m.name) + (m.fresh ? paint(YELLOW, '  (* parrock --rebuild to use)') : ''),
+    paint(`${BOLD};${C.title}`, m.name) + (m.fresh ? paint(C.varies, '  (* parrock --rebuild to use)') : ''),
     paint(DIM, m.ref),
     // The model's web page. OpenRouter's API shortens descriptions, so the rest is there.
-    paint(`4;${SKY}`, `${pages[m.provider]}/${m.id}`),
+    paint(`4;${C.link}`, `${pages[m.provider]}/${m.id}`),
     '',
     field('$/M tokens', [
-      price('in', m.pricing.prompt, PINK),
-      price('out', m.pricing.completion, ORCHID),
-      price('cache read', m.pricing.input_cache_read, VIOLET),
-      price('cache write', m.pricing.input_cache_write, VIOLET),
+      price('in', m.pricing.prompt, C.price_in),
+      price('out', m.pricing.completion, C.price_out),
+      price('cache read', m.pricing.input_cache_read, C.price_cache),
+      price('cache write', m.pricing.input_cache_write, C.price_cache),
     ].join(', ')),
-    field('Context', `${paint(BLUE, size(m.context_length))}, max output ` +
-      paint(BLUE, size(m.max_output_length ?? m.top_provider?.max_completion_tokens))),
-    field('Hosts', m.providers?.length && paint(ORCHID, hosts(m).join(', '))),
+    field('Context', `${paint(C.context, size(m.context_length))}, max output ` +
+      paint(C.context, size(m.max_output_length ?? m.top_provider?.max_completion_tokens))),
+    field('Hosts', m.providers?.length && paint(C.hosts, hosts(m).join(', '))),
     field('Input', inputs.join(', ')),
     field('Reasoning', m.reasoning ? (m.reasoning.supported_efforts?.join(', ') ?? 'yes') : 'no'),
-    field('Added', paint(SKY, date(m.created))),
+    field('Added', paint(C.added, date(m.created))),
     field('Knowledge', m.knowledge_cutoff && `up to ${m.knowledge_cutoff}`),
-    field('Goes away', m.expiration_date && paint(YELLOW, m.expiration_date)),
-    field('Deprecated', m.deprecation_date && paint(YELLOW, m.deprecation_date)),
+    field('Goes away', m.expiration_date && paint(C.varies, m.expiration_date)),
+    field('Deprecated', m.deprecation_date && paint(C.varies, m.deprecation_date)),
     field('Quantization', m.quantization),
-    field('Privacy', m.is_tee && paint(GREEN, 'runs in a TEE')),
+    field('Privacy', m.is_tee && paint(C.free, 'runs in a TEE')),
     field('Scores', scores.length && `${scores.join(', ')} (Artificial Analysis)`),
     '',
     m.description,
@@ -283,7 +306,8 @@ async function main() {
     '--ansi', '--exact', '--no-sort', '--no-hscroll', '--layout=reverse', '--delimiter=\t', '--with-nth=1',
     `--query=${search}`, `--header=${head(state)}`, '--prompt=search: ',
     `--preview=${self} --show {2}`, '--preview-window=down,45%,wrap',
-    `--color=prompt:211,pointer:211,hl:44,hl+:44,info:141,border:141,spinner:81${colored ? '' : ',bw'}`,
+    `--color=${['prompt', 'pointer', 'info', 'border', 'spinner'].map(n => `${n}:${fzfColor(n)}`).join(',')},` +
+      `hl:${fzfColor('match')},hl+:${fzfColor('match')}${colored ? '' : ',bw'}`,
     `--bind=tab,shift-tab:${redraw('--tab')}+first`,
     ...columns.map(c => `--bind=${c.key}:${redraw(`--by ${c.sort}`)}+first`),
     `--bind=click-header:${redraw('--click')}`,

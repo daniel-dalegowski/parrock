@@ -1,0 +1,18 @@
+{{bold prompt_user}}sandbox@parrock{{}}:{{bold prompt_path}}/workspace{{}}$ ls
+{{bold ansi.blue}}src{{}}  {{bold ansi.blue}}tests{{}}  {{bold ansi.green}}build.sh{{}}  {{bold ansi.cyan}}latest{{}}  {{bold ansi.red}}dist.tar.gz{{}}  {{ansi.magenta}}logo.png{{}}  README.md
+{{bold prompt_user}}sandbox@parrock{{}}:{{bold prompt_path}}/workspace{{}}$ grep -n TODO src/app.py
+{{ansi.magenta}}src/app.py{{ansi.cyan}}:{{ansi.green}}12{{ansi.cyan}}:{{}}    # {{bold ansi.red}}TODO{{}}: handle the empty case
+{{bold prompt_user}}sandbox@parrock{{}}:{{bold prompt_path}}/workspace{{}}$ git diff
+{{bold}}diff --git a/src/app.py b/src/app.py{{}}
+{{ansi.cyan}}@@ -10,3 +10,3 @@{{}}
+{{ansi.red}}-    return items[0]{{}}
+{{ansi.green}}+    return items[0] if items else None{{}}
+{{bold prompt_user}}sandbox@parrock{{}}:{{bold prompt_path}}/workspace{{}}$ gcc main.c
+main.c:4:5: {{bold ansi.magenta}}warning: {{}}unused variable 'x'
+main.c:9:1: {{bold ansi.red}}error: {{}}expected ';'
+{{bold prompt_user}}sandbox@parrock{{}}:{{bold prompt_path}}/workspace{{}}$ {{on terminal.cursor}} {{}}
+
+{{on terminal.selection}}selected text looks like this{{}}
+
+ {{on ansi.black}}    {{on ansi.red}}    {{on ansi.green}}    {{on ansi.yellow}}    {{on ansi.blue}}    {{on ansi.magenta}}    {{on ansi.cyan}}    {{on ansi.white}}    {{}}
+ {{on ansi.bright_black}}    {{on ansi.bright_red}}    {{on ansi.bright_green}}    {{on ansi.bright_yellow}}    {{on ansi.bright_blue}}    {{on ansi.bright_magenta}}    {{on ansi.bright_cyan}}    {{on ansi.bright_white}}    {{}}

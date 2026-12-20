@@ -15,7 +15,7 @@ stdenv.mkDerivation {
 
     datadir="$out/share/parrock"
     mkdir -p "$datadir"
-    cp -r Containerfile VERSION agents container-* "$datadir/"
+    cp -r Containerfile VERSION palette.json previews agents container-* "$datadir/"
 
     install -Dm755 parrock "$out/bin/parrock"
     install -Dm644 completions/parrock.bash "$out/share/bash-completion/completions/parrock"

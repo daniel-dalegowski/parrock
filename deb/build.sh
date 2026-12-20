@@ -7,7 +7,7 @@ trap 'rm -rf "$root"' EXIT
 
 data="$root/usr/share/parrock"
 mkdir -p "$data" "$root/usr/bin" "$root/DEBIAN"
-cp -r parrock Containerfile VERSION agents container-* "$data/"
+cp -r parrock Containerfile VERSION palette.json previews agents container-* "$data/"
 # parrock finds its files through the symlink.
 ln -s ../share/parrock/parrock "$root/usr/bin/parrock"
 install -Dm644 completions/parrock.bash "$root/usr/share/bash-completion/completions/parrock"

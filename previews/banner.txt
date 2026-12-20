@@ -1,0 +1,22 @@
+{{bold logo_1}}                                      __{{}}
+{{bold logo_2}}    ____  ____ _______________  _____/ /__{{}}
+{{bold logo_3}}   / __ \/ __ `/ ___/ ___/ __ \/ ___/ //_/{{}}
+{{bold logo_4}}  / /_/ / /_/ / /  / /  / /_/ / /__/ ,<{{}}
+{{bold logo_5}} / .___/\__,_/_/  /_/   \____/\___/_/|_|{{}}
+{{bold logo_6}}/_/{{}}
+ {{bold version}}v0.6.0{{dim}}  |  {{path}}/home/you/project{{dim}}  |  {{docker_label}}docker: {{bold docker_value}}off{{}}
+ podman container id: 3f9a1c0b7d2e
+
+ {{bold}}Welcome! Your project is in /workspace.{{}}
+
+   {{bold command}}cla     {{}} Claude Code
+   {{bold command}}codex   {{}} OpenAI Codex
+   {{bold command}}agy     {{}} Google Antigravity
+   {{bold command}}oc      {{}} OpenCode via OpenRouter
+   {{bold command}}ocp     {{}} OpenCode via Phala, for more private inference
+   {{bold command}}models  {{}} model prices and details; /models-browser inside oc and ocp
+
+ {{note}}These agents dangerously skip permission prompts: they can run commands{{}}
+ {{note}}and change or delete your project files without asking.{{}}
+
+ {{note}}To stop the container: exit, then run parrock --down.{{}}

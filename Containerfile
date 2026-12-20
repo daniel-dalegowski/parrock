@@ -72,13 +72,13 @@ RUN npm install -g @openai/codex@latest
 
 # Colorful shell by default: Debian's stock .bashrc ships the colored prompt and
 # grep color aliases commented out. Enable them in /etc/skel so useradd copies
-# them into the sandbox user's home below. The prompt is recoloured pink/coral to
-# match the launch banner, so a pod shell is distinguishable from the host's green/blue.
+# them into the sandbox user's home below. The last line loads the prompt colors
+# generated from palette.json further down.
 RUN sed -i -e 's/^#force_color_prompt=yes/force_color_prompt=yes/' \
-           -e 's/01;32m/01;38;5;211m/' -e 's/01;34m/01;38;5;173m/' \
            -e 's/^\( *\)#\(alias \(grep\|fgrep\|egrep\|dir\|vdir\)=\)/\1\2/' \
            -e 's/^#\(export GCC_COLORS\)/\1/' \
-           /etc/skel/.bashrc
+           /etc/skel/.bashrc \
+    && echo '[ -r /usr/local/share/parrock/theme/shell.sh ] && . /usr/local/share/parrock/theme/shell.sh' >> /etc/skel/.bashrc
 
 # Create the sandbox user.
 # UID 1000 is the most common first-user UID on Linux.
@@ -184,6 +184,7 @@ RUN printf '%s\n' \
     'set -g default-terminal "tmux-256color"' \
     'set -g history-limit 100000' \
     'set -g mouse on' \
+    'source-file -q /usr/local/share/parrock/theme/tmux.conf' \
     > /home/sandbox/.tmux.conf
 
 # npm global installs by sandbox go to ~/.local so 'npm install -g' works without sudo.
@@ -314,6 +315,17 @@ RUN rm /etc/apt/apt.conf.d/docker-clean \
 # cmake --install, curl-based scripts) can drop files there without sudo.
 # Placed after all root-level installs to /usr/local above (claude, cla, opencode, etc.).
 RUN chown -R "${USER_UID}:${USER_GID}" /usr/local
+
+# Colors. palette.json is the default; 'parrock --rebuild' passes the user's
+# ~/.config/parrock/palette.json, if any, as PARROCK_PALETTE to override parts of it.
+COPY palette.json container-palette.mjs /usr/local/share/parrock/
+ARG PARROCK_PALETTE=
+RUN node /usr/local/share/parrock/container-palette.mjs \
+        /usr/local/share/parrock/palette.json /usr/local/share/parrock/theme \
+    && mkdir -p /home/sandbox/.config/opencode/themes \
+    && cp /usr/local/share/parrock/theme/opencode.json /home/sandbox/.config/opencode/themes/parrock.json \
+    && echo '{ "theme": "parrock" }' > /home/sandbox/.config/opencode/tui.json \
+    && chown -R "${USER_UID}:${USER_GID}" /home/sandbox/.config/opencode/themes /home/sandbox/.config/opencode/tui.json
 
 # Add the models OpenRouter and Phala currently offer to oc.json and ocp.json.
 # 'parrock --rebuild' passes a new REBUILD_ID each time, so this step is never cached,

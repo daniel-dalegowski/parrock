@@ -1,0 +1,8 @@
+$ make test                            {{pane_border_active}}│{{}}$ tail -f server.log
+all 42 tests passed                    {{pane_border_active}}│{{}}GET /health 200
+$                                      {{pane_border_active}}│{{}}GET /api/items 200
+{{pane_border}}───────────────────────────────────────┴────────────────────{{}}
+$ git status
+nothing to commit, working tree clean
+
+{{status_fg on status_bg}}[0] {{window_current_fg on window_current_bg}} 0:bash* {{status_fg on status_bg}} 1:hx- {{fill}}

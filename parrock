@@ -46,6 +46,10 @@ Every container gets:
   - ANTHROPIC_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY (for oc)
     and PHALA_AI_API_KEY (for ocp) forwarded if set on the host when the container starts
 
+The container terminal gets its own colors, restored when you leave. Colors come from palette.json
+next to this script, overridden by ~/.config/parrock/palette.json; apply changes with --rebuild.
+PARROCK_TERM_COLORS=0 keeps your terminal's colors.
+
 An interactive shell starts on a cleared screen with a banner listing the main
 commands. Set PARROCK_QUIET=1 to turn both off (NO_COLOR drops the colour).
 
@@ -181,20 +185,98 @@ start_dbus_proxy() {
     return 1
 }
 
+# ---------------------------------------------------------------------------
+# Colors
+# ---------------------------------------------------------------------------
+
+# Defaults for images built before palette.json; load_theme replaces them.
+declare -A THEME=(
+    [apply]=0
+    [logo_1]='#ff87af' [logo_2]='#d787d7' [logo_3]='#af87ff' [logo_4]='#87afff' [logo_5]='#5fd7ff' [logo_6]='#00d7d7'
+    [version]='#ff87af' [path]='#ff8787' [docker_label]='#ff875f' [docker_value]='#d7875f'
+    [command]='#ff87af' [note]='#6c6c6c'
+)
+
+# Read the colors the image was built with. Anything in the container can rewrite this file, so it
+# is parsed, never sourced, and only color values and the apply flag are accepted.
+load_theme() {
+    local line
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^([a-z0-9_]{1,32})=(#[0-9a-f]{6})$ || "$line" =~ ^(apply)=([01])$ ]]; then
+            THEME[${BASH_REMATCH[1]}]="${BASH_REMATCH[2]}"
+        fi
+    done < <(podman exec "$1" cat /usr/local/share/parrock/theme/host.theme 2>/dev/null </dev/null | head -c 8192)
+}
+
+# SGR foreground parameters for a THEME entry: truecolor, or the nearest of the 256 colors.
+fg() {
+    local hex="${THEME[$1]#\#}" r g b v
+    r=$((16#${hex:0:2})) g=$((16#${hex:2:2})) b=$((16#${hex:4:2}))
+    if [[ "${COLORTERM:-}" == truecolor || "${COLORTERM:-}" == 24bit ]]; then
+        printf '38;2;%d;%d;%d' "$r" "$g" "$b"
+        return
+    fi
+    for v in r g b; do
+        printf -v "$v" %d $((${!v} < 48 ? 0 : ${!v} < 115 ? 1 : (${!v} - 35) / 40))
+    done
+    printf '38;5;%d' $((16 + 36 * r + 6 * g + b))
+}
+
+# Terminal colors, so that a container shell is told apart from the host at a glance.
+TERM_COLORED=false
+# Back to the terminal's own: the 16 colors, foreground, background, cursor, selection.
+TERM_RESET=''
+for osc in 104 110 111 112 117; do TERM_RESET+="\\e]${osc}\\e\\\\"; done
+unset osc
+
+apply_terminal_colors() {
+    [[ -t 0 && -t 1 && -z "${NO_COLOR:-}" && "${PARROCK_TERM_COLORS:-}" != 0 ]] || return 0
+    # The Linux console does not understand these sequences.
+    [[ "${TERM:-dumb}" != dumb && "${TERM:-}" != linux && "${THEME[apply]}" == 1 ]] || return 0
+    local key i=0 seq=''
+    for key in background foreground cursor selection ansi{0..15}; do
+        [[ -n "${THEME[$key]:-}" ]] || return 0
+    done
+    # An EXIT trap cannot run if this script is killed with SIGKILL. So a watcher in its own
+    # session waits on a pipe: 'done' means the colors were restored; end of file without it means
+    # this script (and the podman exec that inherits the pipe) died, and the watcher restores them.
+    exec {WATCH_FD}> >(
+        exec 3>/dev/tty 2>/dev/null
+        # shellcheck disable=SC2016  # expanded by the inner bash
+        exec setsid bash -c 'trap "" HUP INT TERM QUIT
+            read -r word
+            [[ $word == done ]] || printf "%b" "$1" >&3' watch "$TERM_RESET"
+    )
+    TERM_COLORED=true
+    for i in {0..15}; do seq+="\\e]4;${i};${THEME[ansi$i]}\\e\\\\"; done
+    i=10
+    for key in foreground background cursor; do seq+="\\e]$((i++));${THEME[$key]}\\e\\\\"; done
+    seq+="\\e]17;${THEME[selection]}\\e\\\\"
+    printf '%b' "$seq"
+}
+
+restore_terminal_colors() {
+    $TERM_COLORED || return 0
+    TERM_COLORED=false
+    printf '%b' "$TERM_RESET"
+    echo 'done' >&"$WATCH_FD" || true
+    exec {WATCH_FD}>&-
+}
+
 # Launch banner, shown only for interactive shells on a terminal.
 # Goes to stderr; silence with PARROCK_QUIET=1, drop colour with NO_COLOR.
 show_banner() {
     [[ -t 2 && -z "${PARROCK_QUIET:-}" ]] || return 0
     local container_name="$1" project_dir="$2"
-    # Logo: pink→cyan (ls symlink colour) gradient. Info line and in-pod prompt use the Claude coral family (211, 173).
-    local -a colors=(211 176 141 111 81 44)
+    # The colors come from palette.json (see THEME above).
     local plain=false i=0 line
     [[ -n "${NO_COLOR:-}" || "${TERM:-dumb}" == dumb ]] && plain=true
     while IFS= read -r line; do
         if $plain; then
             printf '%s\n' "$line" >&2
         else
-            printf '\e[1;38;5;%sm%s\e[0m\n' "${colors[i++ % ${#colors[@]}]}" "$line" >&2
+            i=$((i % 6 + 1))
+            printf '\e[1;%sm%s\e[0m\n' "$(fg "logo_$i")" "$line" >&2
         fi
     # ASCII art: "Slant" font, https://patorjk.com/software/taag/#p=display&f=Slant&t=parrock&x=none&v=4&h=4&w=80&we=false
     done <<'EOF'
@@ -211,8 +293,9 @@ EOF
     if $plain; then
         printf ' v%s  |  %s  |  docker: %s\n' "$version" "$project_dir" "$docker" >&2
     else
-        printf ' \e[1;38;5;211mv%s\e[0;2m  |  \e[0;38;5;210m%s\e[0;2m  |  \e[0;38;5;209mdocker: \e[1;38;5;173m%s\e[0m\n' \
-            "$version" "$project_dir" "$docker" >&2
+        printf ' \e[1;%smv%s\e[0;2m  |  \e[0;%sm%s\e[0;2m  |  \e[0;%smdocker: \e[1;%sm%s\e[0m\n' \
+            "$(fg version)" "$version" "$(fg path)" "$project_dir" \
+            "$(fg docker_label)" "$(fg docker_value)" "$docker" >&2
     fi
     local id
     id="$(podman inspect --format '{{.Id}}' "$container_name" 2>/dev/null || true)"
@@ -224,7 +307,7 @@ EOF
 # What can be typed in the container, listed under the banner.
 show_commands() {
     local bold='' pink='' grey='' off='' cmd text
-    "$1" || { bold=$'\e[1m' pink=$'\e[1;38;5;211m' grey=$'\e[38;5;242m' off=$'\e[0m'; }
+    "$1" || { bold=$'\e[1m' pink=$'\e[1;'"$(fg command)m" grey=$'\e['"$(fg note)m" off=$'\e[0m'; }
     printf ' %sWelcome! Your project is in /workspace.%s\n\n' "$bold" "$off" >&2
     while IFS='|' read -r cmd text; do
         printf '   %s%-8s%s %s\n' "$pink" "$cmd" "$off" "$text" >&2
@@ -252,11 +335,16 @@ rebuild_image() {
         exit 1
     fi
     echo "Building ${IMAGE_NAME} from ${containerfile} ..."
+    local palette="${XDG_CONFIG_HOME:-$HOME/.config}/parrock/palette.json" palette_args=()
+    if [[ -f "$palette" ]]; then
+        echo "Using your colors from ${palette}"
+        palette_args=(--build-arg "PARROCK_PALETTE=$(base64 -w0 < "$palette")")
+    fi
     local cache_args=()
     $NO_CACHE && cache_args=(--no-cache)
     local old_id
     old_id="$(podman image inspect --format '{{.Id}}' "$IMAGE_NAME" 2>/dev/null || true)"
-    podman build "${cache_args[@]}" \
+    podman build "${cache_args[@]}" "${palette_args[@]}" \
         --build-arg "USER_UID=$(id -u)" \
         --build-arg "USER_GID=$(id -g)" \
         --build-arg "REBUILD_ID=$(date +%s)" \
@@ -624,10 +712,13 @@ exec 9>&-
 # at the top of the screen if nothing saved one. So save it (\e7) just before: on the normal
 # screen that changes nothing, and each screen keeps its own save.
 restore_terminal() {
+    restore_terminal_colors
     [[ -t 1 ]] && printf '\e[?1000l\e[?1002l\e[?1003l\e[?1005l\e[?1006l\e[?1015l\e[?1004l\e[?2004l\e7\e[?1049l\e[?25h'
     return 0
 }
 trap restore_terminal EXIT
+
+load_theme "$CONTAINER_NAME"
 
 if $HAS_TRAILING; then
     # -t only with a terminal at both ends: podman exec -t fails in scripts, cron and pipes,
@@ -641,8 +732,16 @@ if $HAS_TRAILING; then
         sleep 0.1
     done
     echo "Warning: package lists are still downloading; continuing without them." >&2' </dev/null
+    if [[ -t 0 && -t 1 ]]; then
+        apply_terminal_colors
+        $TERM_COLORED && exec_flags+=(-e PARROCK_TERM_COLORS=1)
+    fi
     podman exec "${exec_flags[@]}" --workdir /workspace "$CONTAINER_NAME" "${TRAILING_CMD[@]}"
 else
+    # Before the banner, so that it is drawn on the new background.
+    apply_terminal_colors
+    color_env=()
+    $TERM_COLORED && color_env=(-e PARROCK_TERM_COLORS=1)
     # Clear the screen for the banner. PARROCK_QUIET=1 leaves it alone.
     if [[ -t 2 && -z "${PARROCK_QUIET:-}" && "${TERM:-dumb}" != dumb ]]; then
         printf '\e[H\e[2J' >&2
@@ -652,5 +751,5 @@ else
         show_banner "$CONTAINER_NAME" "$PROJECT_DIR"
     fi
     # -e COLORTERM: without it TUIs such as agy fall back to 256 colours.
-    podman exec -it -e COLORTERM --workdir /workspace "$CONTAINER_NAME" bash
+    podman exec -it -e COLORTERM "${color_env[@]}" --workdir /workspace "$CONTAINER_NAME" bash
 fi

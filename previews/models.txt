@@ -1,0 +1,19 @@
+{{bold reverse tab}} OpenRouter (oc) {{}} {{dim}} Phala (ocp) {{}}  {{dim}}tab: switch{{}}
+{{dim}}sort: alt + i in · o out · h cache · c context · n new · m name{{}}
+{{bold price_in}}   IN${{}}  {{bold price_out}}  OUT${{}}  {{bold price_cache}}CACHE${{}}  {{bold context}}  CTX{{}}       {{bold added}}ADDED{{}}  {{bold underline maker}}MODEL▲{{}}
+{{bold prompt}}search: {{}}glm
+  {{info}}3/214{{}} {{border}}────────────────────────────────────────────────────{{}}
+{{bold pointer}}▌ {{price_in}}  0.60{{}}  {{price_out}}  2.20{{}}  {{price_cache}}  0.11{{}}  {{context}} 200k{{}}  {{added}}2026-09-30{{}}  {{maker}}z-ai/{{bold match}}glm{{}}-5.3
+  {{free}}  free{{}}  {{free}}  free{{}}  {{dim}}     -{{}}  {{context}} 128k{{}}  {{added}}2026-06-11{{}}  {{maker}}z-ai/{{bold match}}glm{{}}-5-air {{varies}}*{{}}
+  {{varies}}varies{{}}  {{varies}}varies{{}}  {{dim}}     -{{}}  {{context}}   1M{{}}  {{added}}2026-03-02{{}}  {{maker}}openrouter/auto-{{bold match}}glm{{}}
+{{border}}──────────────────────────────────────────────────────────────{{}}
+{{bold title}}Z.AI: GLM 5.3{{}}
+{{dim}}openrouter/z-ai/glm-5.3{{}}
+{{underline link}}https://openrouter.ai/z-ai/glm-5.3{{}}
+
+{{bold label}}$/M tokens   {{}}in {{price_in}}0.60{{}}, out {{price_out}}2.20{{}}, cache read {{price_cache}}0.11{{}}
+{{bold label}}Context      {{context}}200k{{}}, max output {{context}}128k{{}}
+{{bold label}}Added        {{added}}2026-09-30{{}}
+{{bold label}}Goes away    {{varies}}2027-03-01{{}}
+{{bold label}}Privacy      {{free}}runs in a TEE{{}}
+  {{spinner}}⠋{{}} loading
