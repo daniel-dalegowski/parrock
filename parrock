@@ -118,6 +118,12 @@ warn() {
     echo "Warning: $1" >&2
 }
 
+# The colors a build would use now: palette.json and the user's override, hashed.
+palette_hash() {
+    cat "${SCRIPT_DIR}/palette.json" "${XDG_CONFIG_HOME:-$HOME/.config}/parrock/palette.json" 2>/dev/null \
+        | sha256sum | cut -c1-64
+}
+
 require_image() {
     if ! podman image exists "$IMAGE_NAME" 2>/dev/null; then
         echo "Image '${IMAGE_NAME}' not found. Building it now..." >&2
@@ -336,6 +342,7 @@ rebuild_image() {
     fi
     echo "Building ${IMAGE_NAME} from ${containerfile} ..."
     local palette="${XDG_CONFIG_HOME:-$HOME/.config}/parrock/palette.json" palette_args=()
+    echo "Colors from ${SCRIPT_DIR}/palette.json"
     if [[ -f "$palette" ]]; then
         echo "Using your colors from ${palette}"
         palette_args=(--build-arg "PARROCK_PALETTE=$(base64 -w0 < "$palette")")
@@ -349,6 +356,7 @@ rebuild_image() {
         --build-arg "USER_GID=$(id -g)" \
         --build-arg "REBUILD_ID=$(date +%s)" \
         --label "parrock.version=$(cmd_version 2>/dev/null || true)" \
+        --label "parrock.palette=$(palette_hash)" \
         -t "$IMAGE_NAME" \
         -f "$containerfile" \
         "$SCRIPT_DIR"
@@ -719,6 +727,12 @@ restore_terminal() {
 trap restore_terminal EXIT
 
 load_theme "$CONTAINER_NAME"
+
+# A container keeps the colors of the image it was started from, so say when those are out of date.
+built_colors="$(podman inspect --format '{{index .Config.Labels "parrock.palette"}}' "$CONTAINER_NAME" 2>/dev/null || true)"
+if [[ "$built_colors" =~ ^[0-9a-f]{64}$ && "$built_colors" != "$(palette_hash)" ]]; then
+    warn "palette.json has changed since this container's image was built. Run 'parrock --rebuild' if you have not, then 'parrock --down' and start again."
+fi
 
 if $HAS_TRAILING; then
     # -t only with a terminal at both ends: podman exec -t fails in scripts, cron and pipes,

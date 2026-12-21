@@ -132,11 +132,12 @@ From the shell, `models` opens the same browser for both providers. For Phala mo
 To change some of them, put just those in `~/.config/parrock/palette.json`, then run `parrock --rebuild` and start a new container. For example, for a dark green container:
 
 ```json
-{ "roles": { "background": "#0f2418", "surface": "#163322", "raised": "#1f4530" } }
+{ "roles": { "background": "#0f2418", "surface": "#163322", "surface_raised": "#1f4530" } }
 ```
 
-- A color is `#rrggbb`, a name from `colors` or `roles`, `terminal.NAME` or `ansi.NAME`.
-- `colors` names the colors, `roles` says what each is for, and each entry in `components` picks from them.
+- `roles` names each color by what it is for, `about` describes each role, and `terminal` and the entries in `components` pick from them.
+- A color is `#rrggbb`, a role name, `terminal.NAME` or `ansi.NAME`.
+- With home-manager, parrock builds from a copy of `palette.json` in the Nix store: run `home-manager switch` after editing the one in your checkout. Your `~/.config/parrock/palette.json` is read directly.
 - The terminal's colors are restored when you leave the container shell, including when `parrock` is killed. To keep your own colors, set `PARROCK_TERM_COLORS=0`, or `"terminal": { "apply": false }` in the palette. `NO_COLOR` does the same.
 - `term-pal`, a separate tool, previews and edits the palette without rebuilding.
 
