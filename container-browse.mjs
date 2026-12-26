@@ -50,10 +50,10 @@ const pages = { openrouter: 'https://openrouter.ai', phala: 'https://phala.com/m
 // Colors generated from palette.json; outside the image, the defaults.
 function paletteColors() {
   const defaults = {
-    price_in: '#ff87af', price_out: '#d787d7', price_cache: '#af87ff', context: '#87afff', added: '#5fd7ff',
-    hosts: '#d787d7', maker: '#00d7d7', free: '#87d787', varies: '#ffd75f', tab: '#ff87af', title: '#ff87af',
-    label: '#00d7d7', link: '#5fd7ff', prompt: '#ff87af', pointer: '#ff87af', match: '#00d7d7',
-    info: '#af87ff', border: '#af87ff', spinner: '#5fd7ff',
+    price_in: '#cba6f7', price_out: '#f2cdcd', price_cache: '#b4befe', context: '#89b4fa', added: '#89dceb',
+    hosts: '#f2cdcd', maker: '#94e2d5', free: '#a6e3a1', varies: '#f9e2af', tab: '#cba6f7', title: '#cba6f7',
+    label: '#94e2d5', link: '#89dceb', prompt: '#cba6f7', pointer: '#cba6f7', match: '#94e2d5',
+    info: '#b4befe', border: '#b4befe', spinner: '#89dceb',
   }
   try {
     return { ...defaults, ...JSON.parse(readFileSync('/usr/local/share/parrock/theme/models.json', 'utf8')) }

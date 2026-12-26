@@ -6,9 +6,9 @@
 
 <p align="center">
   <a href="https://github.com/daniel-dalegowski/parrock/actions/workflows/debian-install.yml"><img src="https://github.com/daniel-dalegowski/parrock/actions/workflows/debian-install.yml/badge.svg?branch=master" alt="Debian install test status"></a>
-  <a href="https://github.com/daniel-dalegowski/parrock/tags"><img src="https://img.shields.io/github/v/tag/daniel-dalegowski/parrock?color=ff87af" alt="Latest version"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-af87ff" alt="License: MIT"></a>
-  <img src="https://img.shields.io/badge/Linux-rootless%20Podman-5fd7ff" alt="Runs on Linux with rootless Podman">
+  <a href="https://github.com/daniel-dalegowski/parrock/tags"><img src="https://img.shields.io/github/v/tag/daniel-dalegowski/parrock?color=cba6f7" alt="Latest version"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-b4befe" alt="License: MIT"></a>
+  <img src="https://img.shields.io/badge/Linux-rootless%20Podman-74c7ec" alt="Runs on Linux with rootless Podman">
 </p>
 
 *parrock*: the Old English word behind "paddock", a fenced field to run loose in.
@@ -127,7 +127,7 @@ From the shell, `models` opens the same browser for both providers. For Phala mo
 
 ## Colors
 
-[`palette.json`](palette.json) sets the colors of the launch banner, the container terminal (background, cursor, selection and the 16 ANSI colors), the shell prompt, tmux, the model browser and the `parrock` theme in OpenCode.
+[`palette.json`](palette.json) sets the colors of the launch banner, the container terminal (background, cursor, selection and the 16 ANSI colors), the shell prompt, tmux, the model browser and the `parrock` theme in OpenCode. The default is [Catppuccin](https://catppuccin.com) Mocha; Helix uses its own built-in Catppuccin Mocha theme, which `palette.json` does not change.
 
 To change some of them, put just those in `~/.config/parrock/palette.json`, then run `parrock --rebuild` and start a new container. For example, for a dark green container:
 
@@ -145,7 +145,7 @@ To change some of them, put just those in `~/.config/parrock/palette.json`, then
 
 **Base image:** Debian trixie.
 
-**Tools:** bash, git, curl, wget, unzip, build-essential, tmux, Helix editor (`hx`, high-contrast theme, default `$EDITOR`, Python highlighting plus basedpyright and ruff language servers), Node.js LTS, Python 3 with pip, venv and uv. Docker CLI and docker-compose are available if the --docker flag was supplied.
+**Tools:** bash, git, curl, wget, unzip, build-essential, tmux, Helix editor (`hx`, Catppuccin Mocha theme, default `$EDITOR`, Python highlighting plus basedpyright and ruff language servers), Node.js LTS, Python 3 with pip, venv and uv. Docker CLI and docker-compose are available if the --docker flag was supplied.
 
 **Claude Code:**
 - `claude`, plus `cla`, a shortcut for `claude --dangerously-skip-permissions`

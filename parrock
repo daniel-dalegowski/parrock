@@ -198,9 +198,9 @@ start_dbus_proxy() {
 # Defaults for images built before palette.json; load_theme replaces them.
 declare -A THEME=(
     [apply]=0
-    [logo_1]='#ff87af' [logo_2]='#d787d7' [logo_3]='#af87ff' [logo_4]='#87afff' [logo_5]='#5fd7ff' [logo_6]='#00d7d7'
-    [version]='#ff87af' [path]='#ff8787' [docker_label]='#ff875f' [docker_value]='#d7875f'
-    [command]='#ff87af' [note]='#6c6c6c'
+    [logo_1]='#f5c2e7' [logo_2]='#cba6f7' [logo_3]='#b4befe' [logo_4]='#89b4fa' [logo_5]='#74c7ec' [logo_6]='#94e2d5'
+    [version]='#cba6f7' [path]='#fab387' [docker_label]='#fab387' [docker_value]='#f5c2e7'
+    [command]='#cba6f7' [note]='#9399b2'
 )
 
 # Read the colors the image was built with. Anything in the container can rewrite this file, so it

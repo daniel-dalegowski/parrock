@@ -169,10 +169,10 @@ RUN mkdir -p /home/sandbox/.codex && printf '%s\n' \
     'trust_level = "trusted"' \
     > /home/sandbox/.codex/config.toml
 
-# Helix (hx) as the default editor, with its high-contrast theme.
+# Helix (hx) as the default editor, with the Catppuccin Mocha theme.
 # true-color is forced because podman exec does not forward COLORTERM.
 RUN mkdir -p /home/sandbox/.config/helix && printf '%s\n' \
-    'theme = "dark_high_contrast"' \
+    'theme = "catppuccin_mocha"' \
     '' \
     '[editor]' \
     'true-color = true' \

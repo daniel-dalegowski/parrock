@@ -10,7 +10,7 @@ Set Padding 20
 Set Framerate 15
 Set TypingSpeed 60ms
 Set WaitTimeout 120s
-Set Theme { "background": "#16161e", "foreground": "#e4e4e4", "cursor": "#e4e4e4", "black": "#16161e", "red": "#ff87af", "green": "#87d787", "yellow": "#d7af5f", "blue": "#87afff", "magenta": "#af87ff", "cyan": "#5fd7ff", "white": "#e4e4e4", "brightBlack": "#6c6c6c", "brightRed": "#ff87af", "brightGreen": "#87d787", "brightYellow": "#d7af5f", "brightBlue": "#87afff", "brightMagenta": "#d787d7", "brightCyan": "#00d7d7", "brightWhite": "#ffffff" }
+Set Theme { "background": "#1e1e2e", "foreground": "#cdd6f4", "cursor": "#f5e0dc", "black": "#45475a", "red": "#f38ba8", "green": "#a6e3a1", "yellow": "#f9e2af", "blue": "#89b4fa", "magenta": "#f5c2e7", "cyan": "#94e2d5", "white": "#a6adc8", "brightBlack": "#585b70", "brightRed": "#f37799", "brightGreen": "#89d88b", "brightYellow": "#ebd391", "brightBlue": "#74a8fc", "brightMagenta": "#f2aede", "brightCyan": "#6bd7ca", "brightWhite": "#bac2de" }
 
 # A small project with a bug for the agent to fix.
 Hide
