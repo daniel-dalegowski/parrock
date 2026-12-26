@@ -145,7 +145,7 @@ To change some of them, put just those in `~/.config/parrock/palette.json`, then
 
 **Base image:** Debian trixie.
 
-**Tools:** bash, git, curl, wget, unzip, build-essential, tmux, Helix editor (`hx`, high-contrast theme, default `$EDITOR`), Node.js LTS, Python 3 with pip, venv and uv. Docker CLI and docker-compose are available if the --docker flag was supplied.
+**Tools:** bash, git, curl, wget, unzip, build-essential, tmux, Helix editor (`hx`, high-contrast theme, default `$EDITOR`, Python highlighting plus basedpyright and ruff language servers), Node.js LTS, Python 3 with pip, venv and uv. Docker CLI and docker-compose are available if the --docker flag was supplied.
 
 **Claude Code:**
 - `claude`, plus `cla`, a shortcut for `claude --dangerously-skip-permissions`

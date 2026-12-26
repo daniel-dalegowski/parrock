@@ -41,8 +41,9 @@ RUN sed -i 's/^# *\(en_US.UTF-8\)/\1/' /etc/locale.gen && locale-gen
 # Debian's PEP 668 "externally managed" guard adds no value in a disposable container.
 RUN printf '[global]\nbreak-system-packages = true\n' > /etc/pip.conf
 
-# Install uv (fast Python package/project manager)
-RUN pip3 install uv
+# Install uv (fast Python package/project manager), plus the Python language
+# servers Helix uses: basedpyright (types, completion) and ruff (lint).
+RUN pip3 install uv basedpyright ruff
 
 # Install Node.js LTS via NodeSource
 RUN curl -fsSL https://deb.nodesource.com/setup_lts.x | bash - \
@@ -176,6 +177,24 @@ RUN mkdir -p /home/sandbox/.config/helix && printf '%s\n' \
     '[editor]' \
     'true-color = true' \
     > /home/sandbox/.config/helix/config.toml
+# Python: basedpyright + ruff as language servers. Debian's hx ships no
+# tree-sitter grammars, so fetch and build the Python one for highlighting.
+RUN printf '%s\n' \
+    'use-grammars = { only = ["python"] }' \
+    '' \
+    '[language-server.basedpyright]' \
+    'command = "basedpyright-langserver"' \
+    'args = ["--stdio"]' \
+    '' \
+    '[language-server.basedpyright.config.basedpyright.analysis.diagnosticSeverityOverrides]' \
+    'reportUnusedCallResult = false' \
+    'reportPossiblyUnboundVariable = false' \
+    '' \
+    '[[language]]' \
+    'name = "python"' \
+    'language-servers = ["basedpyright", "ruff"]' \
+    > /home/sandbox/.config/helix/languages.toml \
+    && HOME=/home/sandbox hx --grammar fetch && HOME=/home/sandbox hx --grammar build
 ENV EDITOR=hx
 ENV VISUAL=hx
 
@@ -193,7 +212,7 @@ RUN printf '%s\n' \
 ENV NPM_CONFIG_PREFIX=/home/sandbox/.local
 ENV PATH=/home/sandbox/.local/bin:$PATH
 RUN mkdir -p /home/sandbox/.local/bin \
-    && chown -R "${USER_UID}:${USER_GID}" /home/sandbox/.local /home/sandbox/.claude /home/sandbox/.config /home/sandbox/.gemini /home/sandbox/.codex /home/sandbox/.tmux.conf
+    && chown -R "${USER_UID}:${USER_GID}" /home/sandbox/.local /home/sandbox/.claude /home/sandbox/.config /home/sandbox/.cache /home/sandbox/.gemini /home/sandbox/.codex /home/sandbox/.tmux.conf
 
 # Default plugin: ponytail (https://github.com/DietrichGebert/ponytail), which
 # steers the agent toward the simplest solution that works. Installed as the
