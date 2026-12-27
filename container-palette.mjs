@@ -7,6 +7,18 @@ import { pathToFileURL } from 'node:url'
 const BASE = ['black', 'red', 'green', 'yellow', 'blue', 'magenta', 'cyan', 'white']
 export const ANSI = [...BASE, ...BASE.map(name => `bright_${name}`)]
 
+const hexToRgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
+const rgbToHex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('')
+// n colors evenly spaced from 'from' to 'to' (both ends included), for things like the banner logo
+// that want a few hand-picked palette colors to shade into each other instead of a flat color.
+export const gradient = (from, to, n) => {
+  const a = hexToRgb(from), b = hexToRgb(to)
+  return Array.from({ length: n }, (_, i) => {
+    const t = i / (n - 1)
+    return rgbToHex(a.map((c, j) => c + (b[j] - c) * t))
+  })
+}
+
 const isObject = x => x !== null && typeof x === 'object' && !Array.isArray(x)
 export const merge = (base, over) => (isObject(base) && isObject(over)
   ? Object.fromEntries([...new Set([...Object.keys(base), ...Object.keys(over)])]
@@ -40,7 +52,9 @@ export function build(palette) {
   const t = palette.terminal
   const terminal = Object.fromEntries(['background', 'foreground', 'cursor', 'selection'].map(k => [k, color(t[k])]))
   const ansi = ANSI.map(name => color(t.ansi[name]))
-  const [banner, shell, models, tmux, opencode] = ['banner', 'shell', 'models', 'tmux', 'opencode'].map(tokens)
+  const [bannerTokens, shell, models, tmux, opencode] = ['banner', 'shell', 'models', 'tmux', 'opencode'].map(tokens)
+  const logoColors = gradient(...palette.components.banner.gradient.map(color), 6)
+  const banner = { ...bannerTokens, ...Object.fromEntries(logoColors.map((hex, i) => [`logo_${i + 1}`, hex])) }
 
   // Read by the 'parrock' launcher on the host, which accepts nothing but these two line shapes.
   const host = [
