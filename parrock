@@ -284,14 +284,24 @@ show_banner() {
             i=$((i % 6 + 1))
             printf '\e[1;%sm%s\e[0m\n' "$(fg "logo_$i")" "$line" >&2
         fi
-    # ASCII art: "Slant" font, https://patorjk.com/software/taag/#p=display&f=Slant&t=parrock&x=none&v=4&h=4&w=80&we=false
+    # ASCII art: "Slant" font, https://patorjk.com/software/taag/#p=display&f=Slant&t=parrock&x=none&v=4&h=4&w=80&we=false, Confined robot in flower garden created by Qwen3.6 27B and Daniel Dalegowski
     done <<'EOF'
-                                      __
-    ____  ____ _______________  _____/ /__
-   / __ \/ __ `/ ___/ ___/ __ \/ ___/ //_/
-  / /_/ / /_/ / /  / /  / /_/ / /__/ ,<
- / .___/\__,_/_/  /_/   \____/\___/_/|_|
-/_/
+                                          __
+        ____  ____ _______________  _____/ /__
+       / __ \/ __ `/ ___/ ___/ __ \/ ___/ //_/
+      / /_/ / /_/ / /  / /  / /_/ / /__/ ,<
+     / .___/\__,_/_/  /_/   \____/\___/_/|_|
+    /_/
+
+          ════╪═════╪═════╪═════╪════
+              ║   ╭─║───╮ ║     ║
+              ║   │ ║   │ ║     ║
+              ║   │ ║● ●│ ║┌───┐║
+              ║   │ ║ = │ ║│▒▓▌│║
+           ✿  ║   ╰─║┬──╯ ║└───┘║  ✿ 
+          ╲│╱ ║    ┌║┴─┐  ║ ═══ ║ \│/      ✿
+    .     ◥▓◤ ║    ⌡║ │⌡  ║ │ │ ║ ◥▓◤  .  \│/     ,!         . 
+   \│/    ════╪═════╪═╧═══╪═════╪════  │/ ◥▓◤    \││/        │/  
 EOF
     local docker=off version=unknown
     [[ "$(podman inspect --format '{{index .Config.Labels "parrock.docker"}}' "$container_name" 2>/dev/null)" == true ]] && docker=on
@@ -325,30 +335,8 @@ oc|OpenCode via OpenRouter
 ocp|OpenCode via Phala, for more private inference
 models|model prices and details; /models-browser inside oc and ocp
 EOF
-    printf '\n %sThese agents dangerously skip permission prompts: they can run commands\n and change or delete your project files without asking.\n\n To stop the container: exit, then run parrock --down.%s\n' \
+    printf '\n %sThese agents dangerously skip permission prompts: they can run commands\n and change or delete your project files without asking.\n\n To stop the container: exit, then run parrock --down.%s\n\n' \
         "$grey" "$off" >&2
-    if [[ -n "${PARROCK_SPLASH:-}" ]]; then
-        local splash_i=0
-        while IFS= read -r line; do
-            splash_i=$((splash_i % 6 + 1))
-            if $plain; then
-                printf '  %s\n' "$line" >&2
-            else
-                printf '  \e[1;%sm%s\e[0m\n' "$(fg "logo_$splash_i")" "$line" >&2
-            fi
-        done <<'EOF'
-  ════╪═════╪═════╪═════╪════
-      ║   ╭─║───╮ ║     ║
-      ║   │ ║   │ ║     ║
-      ║   │ ║● ●│ ║┌───┐║
-      ║   │ ║ ──│ ║│▓▓▌│║
-  ✿  ║   ╰─║┬──╯ ║└───┘║  ✿
- ╲│╱ ║    ╱║──╲  ║ ═══ ║ \│/
- ◥▓◤ ║     ║ │   ║ │ │ ║ ◥▓◤
-  ════╪═════╪═════╪═════╪════
-EOF
-        echo >&2
-    fi
 }
 
 # ---------------------------------------------------------------------------

@@ -1,7 +1,7 @@
 # parrock
 
 <p align="center">
-  <img src="assets/logo.svg" alt="parrock" width="468">
+  <img src="assets/logo-01.png" alt="parrock" width="468">
 </p>
 
 <p align="center">
@@ -153,7 +153,7 @@ To change some of them, put just those in `~/.config/parrock/palette.json`, then
 - `~/.claude/CLAUDE.md` describes the container to the agent and includes escalation rules for its `debugger` and `architect` subagents--these employ more expensive models.
 - [ponytail](https://github.com/DietrichGebert/ponytail) plugin, which steers the agent toward the simplest working solution. Its cost band and cost ledger are off because they mean nothing on a flat-rate subscription; its status-line badge shows the active mode.
 - `ANTHROPIC_API_KEY` passed in from the host if it is set. Without it, OAuth login opens in the host browser.
-- Opening a shell clears the screen and shows a launch banner with the main commands. `PARROCK_QUIET=1` turns both off; `NO_COLOR` drops the color; `PARROCK_SPLASH=1` adds a decorative house illustration to the footer.
+- Opening a shell clears the screen and shows a launch banner with the main commands. `PARROCK_QUIET=1` turns both off; `NO_COLOR` drops the color.
 
 **Antigravity CLI:**
 - `agy`, Google's coding agent. It runs without permission prompts, set in `~/.gemini/antigravity-cli/settings.json`.

@@ -4,6 +4,17 @@
 {{bold logo_4}}  / /_/ / /_/ / /  / /  / /_/ / /__/ ,<{{}}
 {{bold logo_5}} / .___/\__,_/_/  /_/   \____/\___/_/|_|{{}}
 {{bold logo_6}}/_/{{}}
+
+      {{bold logo_1}}════╪═════╪═════╪═════╪════{{}}
+          {{bold logo_2}}║   ╭─║───╮ ║     ║{{}}
+          {{bold logo_3}}║   │ ║   │ ║     ║{{}}
+          {{bold logo_4}}║   │ ║● ●│ ║┌───┐║{{}}
+          {{bold logo_5}}║   │ ║ ──│ ║│▓▓▌│║{{}}
+       {{bold logo_6}}✿  ║   ╰─║┬──╯ ║└───┘║  ✿{{}}
+      {{bold logo_1}}╲│╱ ║    ╱║──╲  ║ ═══ ║ \│/{{}}
+      {{bold logo_2}}◥▓◤ ║     ║ │   ║ │ │ ║ ◥▓◤{{}}
+      {{bold logo_3}}════╪═════╪═════╪═════╪════{{}}
+
  {{bold version}}v0.6.0{{dim}}  |  {{path}}/home/you/project{{dim}}  |  {{docker_label}}docker: {{bold docker_value}}off{{}}
  podman container id: 3f9a1c0b7d2e
 
@@ -20,13 +31,3 @@
  {{note}}and change or delete your project files without asking.{{}}
 
   {{note}}To stop the container: exit, then run parrock --down.{{}}
-
-  {{bold logo_1}}════╪═════╪═════╪═════╪════{{}}
-      {{bold logo_2}}║   ╭─║───╮ ║     ║{{}}
-      {{bold logo_3}}║   │ ║   │ ║     ║{{}}
-      {{bold logo_4}}║   │ ║● ●│ ║┌───┐║{{}}
-      {{bold logo_5}}║   │ ║ ──│ ║│▓▓▌│║{{}}
-  {{bold logo_6}}✿  ║   ╰─║┬──╯ ║└───┘║  ✿{{}}
-  {{bold logo_1}}╲│╱ ║    ╱║──╲  ║ ═══ ║ \│/{{}}
-  {{bold logo_2}}◥▓◤ ║     ║ │   ║ │ │ ║ ◥▓◤{{}}
-  {{bold logo_3}}════╪═════╪═════╪═════╪════{{}}
