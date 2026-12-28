@@ -325,8 +325,30 @@ oc|OpenCode via OpenRouter
 ocp|OpenCode via Phala, for more private inference
 models|model prices and details; /models-browser inside oc and ocp
 EOF
-    printf '\n %sThese agents dangerously skip permission prompts: they can run commands\n and change or delete your project files without asking.\n\n To stop the container: exit, then run parrock --down.%s\n\n' \
+    printf '\n %sThese agents dangerously skip permission prompts: they can run commands\n and change or delete your project files without asking.\n\n To stop the container: exit, then run parrock --down.%s\n' \
         "$grey" "$off" >&2
+    if [[ -n "${PARROCK_SPLASH:-}" ]]; then
+        local splash_i=0
+        while IFS= read -r line; do
+            splash_i=$((splash_i % 6 + 1))
+            if $plain; then
+                printf '  %s\n' "$line" >&2
+            else
+                printf '  \e[1;%sm%s\e[0m\n' "$(fg "logo_$splash_i")" "$line" >&2
+            fi
+        done <<'EOF'
+  ════╪═════╪═════╪═════╪════
+      ║   ╭─║───╮ ║     ║
+      ║   │ ║   │ ║     ║
+      ║   │ ║● ●│ ║┌───┐║
+      ║   │ ║ ──│ ║│▓▓▌│║
+  ✿  ║   ╰─║┬──╯ ║└───┘║  ✿
+ ╲│╱ ║    ╱║──╲  ║ ═══ ║ \│/
+ ◥▓◤ ║     ║ │   ║ │ │ ║ ◥▓◤
+  ════╪═════╪═════╪═════╪════
+EOF
+        echo >&2
+    fi
 }
 
 # ---------------------------------------------------------------------------

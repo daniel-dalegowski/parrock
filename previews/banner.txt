@@ -19,4 +19,14 @@
  {{note}}These agents dangerously skip permission prompts: they can run commands{{}}
  {{note}}and change or delete your project files without asking.{{}}
 
- {{note}}To stop the container: exit, then run parrock --down.{{}}
+  {{note}}To stop the container: exit, then run parrock --down.{{}}
+
+  {{bold logo_1}}════╪═════╪═════╪═════╪════{{}}
+      {{bold logo_2}}║   ╭─║───╮ ║     ║{{}}
+      {{bold logo_3}}║   │ ║   │ ║     ║{{}}
+      {{bold logo_4}}║   │ ║● ●│ ║┌───┐║{{}}
+      {{bold logo_5}}║   │ ║ ──│ ║│▓▓▌│║{{}}
+  {{bold logo_6}}✿  ║   ╰─║┬──╯ ║└───┘║  ✿{{}}
+  {{bold logo_1}}╲│╱ ║    ╱║──╲  ║ ═══ ║ \│/{{}}
+  {{bold logo_2}}◥▓◤ ║     ║ │   ║ │ │ ║ ◥▓◤{{}}
+  {{bold logo_3}}════╪═════╪═════╪═════╪════{{}}
