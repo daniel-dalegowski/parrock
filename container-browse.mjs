@@ -12,7 +12,9 @@ const HELP = `Usage: models [--phala] [--list] [--sort COLUMN] [--reverse] [SEAR
 
 Browse the models 'oc' (OpenRouter) and 'ocp' (Phala) can use, one provider at a time.
 Tab switches provider. Click a column title, or press its key, to sort by it; again
-to reverse. Enter prints the model id, so this works:
+to reverse. The highlight sticks to its model through all of that, and through edits
+to the filter, so you can find a model you know and then look around its price.
+Enter prints the model id, so this works:
   oc -m "$(models)"            ocp -m "$(models --phala)"
 
   --phala     start on Phala instead of OpenRouter
@@ -41,6 +43,7 @@ const { values: opt, positionals } = parseArgs({
     tab: { type: 'boolean' },
     by: { type: 'string' },
     click: { type: 'boolean' },
+    jump: { type: 'boolean' },
   },
 })
 
@@ -278,14 +281,35 @@ async function main() {
   if (dir) {
     const read = name => JSON.parse(readFileSync(join(dir, name), 'utf8'))
     state = read('state.json')
+    const models = read('models.json')
     const save = next => writeFileSync(join(dir, 'state.json'), JSON.stringify(next))
+    // fzf passes {n}, the highlighted line's place among those it was last given, so the model under
+    // the highlight can be remembered per provider before the view changes.
+    const highlighted = at => ordered(models.filter(m => m.provider === state.provider), state)[Number(at)]?.ref
+    const keep = (next, at) =>
+      save({ ...next, focus: { ...state.focus, [state.provider]: highlighted(at) } })
+    // A switch away cannot record the highlight: with nothing matching the filter there is none, and
+    // the switch must work anyway. Each provider keeps the highlight it had, so one comes back.
     if (opt.tab) return save(switched(state))
-    if (opt.by) return save(sorted(state, opt.by))
+    if (opt.by) return keep(sorted(state, opt.by), positionals[0])
     if (opt.click)
-      return save(clicked(state, Number(process.env.FZF_CLICK_HEADER_LINE), Number(process.env.FZF_CLICK_HEADER_COLUMN)))
+      return keep(clicked(state, Number(process.env.FZF_CLICK_HEADER_LINE), Number(process.env.FZF_CLICK_HEADER_COLUMN)), positionals[0])
+    if (opt.jump) {
+      // After a reload, put the highlight back on the remembered model, at its place in the order
+      // the current filter leaves. Filtering again, exactly as fzf shows it, takes another fzf over
+      // the same rows: --nth keeps the search to the visible text, like the browser's own
+      // --with-nth. 'first' is the fallback: no remembered model, or another provider's, as right
+      // after a switch between tabs.
+      const wanted = state.focus?.[state.provider]
+      const visible = wanted && spawnSync('fzf',
+        ['--exact', '--ansi', '--no-sort', '--delimiter=\t', '--nth=1', `--filter=${process.env.FZF_QUERY ?? ''}`],
+        { input: lines(models, state).join('\n'), encoding: 'utf8' }).stdout
+      const at = visible?.split('\n').findIndex(line => line.endsWith(`\t${wanted}`))
+      return console.log(at === undefined || at < 0 ? 'first' : `pos(${at + 1})`)
+    }
     if (opt.head) return console.log(head(state))
-    if (opt.rows) return console.log(lines(read('models.json'), state).join('\n'))
-    const shown = read('models.json').find(m => m.ref === opt.show)
+    if (opt.rows) return console.log(lines(models, state).join('\n'))
+    const shown = models.find(m => m.ref === opt.show)
     return console.log(shown ? wrap(details(shown), Number(process.env.FZF_PREVIEW_COLUMNS) || 80) : '')
   }
 
@@ -300,17 +324,23 @@ async function main() {
   writeFileSync(join(temp, 'models.json'), JSON.stringify(models))
   writeFileSync(join(temp, 'state.json'), JSON.stringify(state))
   const self = `'${process.execPath}' '${fileURLToPath(import.meta.url)}'`
-  // After a key changes the view, redraw the rows and the header.
-  const redraw = change => `execute-silent(${self} ${change})+reload(${self} --rows)+transform-header(${self} --head)`
+  // After a key changes the view, redraw the rows and the header. The sorts and the clicks carry
+  // {n}, fzf's place for the highlighted line, so its model is recorded; the switch cannot, so
+  // that it works even when the filter leaves nothing to record. The jump lands on 'load', after
+  // the reloaded rows arrive, where fzf can tell the filter as it stands by then, not as it stood
+  // at the keypress, so the highlight survives even a filter typed while the redraw runs.
+  const redraw = (change, n) =>
+    `execute-silent(${self} ${change}${n ? ' {n}' : ''})+reload(${self} --rows)+transform-header(${self} --head)`
   const fzf = spawnSync('fzf', [
     '--ansi', '--exact', '--no-sort', '--no-hscroll', '--layout=reverse', '--delimiter=\t', '--with-nth=1',
-    `--query=${search}`, `--header=${head(state)}`, '--prompt=search: ',
+    '--track', `--query=${search}`, `--header=${head(state)}`, '--prompt=search: ',
     `--preview=${self} --show {2}`, '--preview-window=down,45%,wrap',
     `--color=${['prompt', 'pointer', 'info', 'border', 'spinner'].map(n => `${n}:${fzfColor(n)}`).join(',')},` +
       `hl:${fzfColor('match')},hl+:${fzfColor('match')}${colored ? '' : ',bw'}`,
-    `--bind=tab,shift-tab:${redraw('--tab')}+first`,
-    ...columns.map(c => `--bind=${c.key}:${redraw(`--by ${c.sort}`)}+first`),
-    `--bind=click-header:${redraw('--click')}`,
+    `--bind=tab,shift-tab:${redraw('--tab')}`,
+    ...columns.map(c => `--bind=${c.key}:${redraw(`--by ${c.sort}`, true)}`),
+    `--bind=click-header:${redraw('--click', true)}`,
+    `--bind=load:transform(${self} --jump)`,
   ], {
     input: lines(models, state).join('\n'),
     encoding: 'utf8',
