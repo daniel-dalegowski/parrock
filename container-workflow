@@ -1,0 +1,30 @@
+#!/bin/bash
+# Runs once as sandbox before the first shell or command can enter.
+set -euo pipefail
+assets=${1:-/usr/local/share/parrock}
+claude=$HOME/.claude
+# Nix store files can retain mode 0444 through COPY and chown.
+# Only the sandbox user's copy needs to be writable.
+chmod u+w "$claude/CLAUDE.md"
+case $PARROCK_PONYTAIL in
+    true) ;;
+    false)
+        rm -rf "$claude/plugins" "$claude/ponytail-statusline.sh" "$claude/.ponytail-band"
+        cp "$assets/plain-settings.json" "$claude/settings.json"
+        ;;
+    *) exit 1 ;;
+esac
+
+case $PARROCK_WORKFLOW in
+    none) ;;
+    superpowers)
+        # Claude has its own skills directory. Codex, OpenCode and agy
+        # discover the shared user skills directory.
+        for dir in "$claude/skills" "$HOME/.agents/skills"; do
+            mkdir -p "$dir"
+            ln -s "$assets"/superpowers/skills/* "$dir/"
+        done
+        echo 'At the start of each conversation, load the using-superpowers skill and follow its instructions.' >> "$claude/CLAUDE.md"
+        ;;
+    *) exit 1 ;;
+esac

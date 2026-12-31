@@ -12,8 +12,11 @@ cat > "$T/bin/podman" <<'EOF'
 # $T/state holds the container's state; no file means no container.
 state="$(cat "$T/state" 2>/dev/null)"
 case "$1 ${2:-}" in
-    "image inspect") cat "$T/image-version" ;;
+    "image inspect")
+        if [[ $* == *parrock.workflows* ]]; then echo 1; else cat "$T/image-version"; fi ;;
+
     "inspect --format")
+        if [[ $* == *parrock.workflow* ]]; then cat "$T/options"; exit; fi
         sleep 0.3  # widen the gap between the check and the start
         [[ -n "$state" ]] || exit 1
         if [[ "$state" == running ]]; then echo true; else echo false; fi ;;
@@ -22,6 +25,8 @@ case "$1 ${2:-}" in
     "stop "*) rm "$T/state" ;;
     "run "*)
         echo run >> "$T/runs"
+        printf '%s\n' "$@" > "$T/args"
+        echo "$(sed -n 's/^parrock.workflow=//p' "$T/args") $(sed -n 's/^parrock.ponytail=//p' "$T/args")" > "$T/options"
         ( set -C; echo running > "$T/state" ) 2>/dev/null || { echo "name already in use" >&2; exit 125; }
         # Like conmon: outlives this command and keeps every fd it inherited.
         setsid bash -c 'sleep 60; :' "fake-daemon $T" </dev/null >/dev/null 2>&1 & ;;
@@ -50,6 +55,20 @@ wait "$b" || fail "second start failed"
 [[ "$(wc -l < "$T/runs")" == 1 ]] || fail "podman run was called more than once"
 proxy_alive || fail "the proxy was killed"
 lock_free || fail "a background process still holds the lock"
+
+[[ $(cat "$T/options") == "none false" ]] || fail "wrong defaults"
+grep -qx PARROCK_WORKFLOW=none "$T/args" || fail "workflow environment"
+grep -qx PARROCK_PONYTAIL=false "$T/args" || fail "ponytail environment"
+start --workflow none -- true
+start -- true
+if start --ponytail -- true; then fail "ignored Ponytail mismatch"; fi
+if start --workflow superpowers -- true; then fail "ignored workflow mismatch"; fi
+if start --workflow invalid -- true; then fail "accepted invalid workflow"; fi
+start --down
+start --ponytail -- true
+[[ $(cat "$T/options") == "none true" ]] || fail "Ponytail opt-in"
+grep -qx PARROCK_PONYTAIL=true "$T/args" || fail "Ponytail opt-in environment"
+start -- true
 
 echo paused > "$T/state"
 if start -- true; then fail "started over a paused container"; fi

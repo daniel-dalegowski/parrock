@@ -1,13 +1,17 @@
 # Bash completion for parrock. Options can be typed without their dashes: 'd<Tab>' gives --down.
 _parrock() {
     local cur=${COMP_WORDS[COMP_CWORD]} prev=${COMP_WORDS[COMP_CWORD-1]} word opt i
-    local opts="--path --docker --down --stop --list --prune --rebuild --fix-dns --version --help"
+    local opts="--path --workflow --ponytail --versions --docker --down --stop --list --prune --rebuild --fix-dns --version --help"
     COMPREPLY=()
     # After '--' comes a command for the container.
     for ((i = 1; i < COMP_CWORD; i++)); do
         [[ ${COMP_WORDS[i]} == -- ]] && { compopt -o default; return; }
         [[ ${COMP_WORDS[i]} == --rebuild ]] && opts="--no-cache"
     done
+    if [[ $prev == --workflow ]]; then
+        mapfile -t COMPREPLY < <(compgen -W 'none superpowers' -- "$cur")
+        return
+    fi
     if [[ $prev == --path ]]; then
         compopt -o filenames
         mapfile -t COMPREPLY < <(compgen -d -- "$cur")

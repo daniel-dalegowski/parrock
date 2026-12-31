@@ -123,28 +123,27 @@ ENV SDL_VIDEODRIVER=x11
 
 # User-level Claude Code context: informs claude about the container's constraints
 # so it doesn't need to re-discover them (sudo scope, npm prefix, ephemeral fs, etc.)
-RUN mkdir -p /home/sandbox/.claude/agents
+RUN mkdir -p /home/sandbox/.claude
 COPY container-claude.md /home/sandbox/.claude/CLAUDE.md
 
-# Default agent-orchestration setup: a debugger agent for bugs that survive two
-# fix attempts, and an architect agent for design-level problems and anything
-# with subtle geometry/numerics/concurrency invariants. The escalation rules
-# that route to them live in container-claude.md.
-COPY agents/debugger.md /home/sandbox/.claude/agents/debugger.md
-COPY agents/architect.md /home/sandbox/.claude/agents/architect.md
+COPY container-superpowers container-workflow /usr/local/share/parrock/
+RUN cd /usr/local/share/parrock && bash container-superpowers
+LABEL parrock.workflows="1"
+ENV PARROCK_WORKFLOW=none PARROCK_PONYTAIL=false
 
 # Pre-configure Claude Code for the container: allow all tools, and skip the
 # one-time confirmation of --dangerously-skip-permissions so 'cla' starts without it.
-# statusLine shows ponytail's mode badge, using a script copied in with the plugin below.
 RUN printf '%s\n' \
     '{' \
     '  "skipDangerousModePermissionPrompt": true,' \
-    '  "statusLine": {"type": "command", "command": "bash \"/home/sandbox/.claude/ponytail-statusline.sh\""},' \
     '  "permissions": {' \
     '    "allow": ["Bash(*)", "Read", "Edit", "Write", "WebFetch(*)", "WebSearch(*)", "NotebookEdit", "Agent(*)"]' \
     '  }' \
     '}' \
     > /home/sandbox/.claude/settings.json
+
+RUN cd /home/sandbox/.claude && cp settings.json /usr/local/share/parrock/plain-settings.json \
+    && node -e 'const s = require("./settings.json"); s.statusLine = {type:"command", command:"bash /home/sandbox/.claude/ponytail-statusline.sh"}; require("fs").writeFileSync("settings.json", JSON.stringify(s))'
 
 # Run 'agy' without permission prompts, like 'cla': set in its settings so every way of
 # starting it gets this. /workspace is trusted up front, as for Claude Code below.
@@ -214,7 +213,7 @@ ENV PATH=/home/sandbox/.local/bin:$PATH
 RUN mkdir -p /home/sandbox/.local/bin \
     && chown -R "${USER_UID}:${USER_GID}" /home/sandbox/.local /home/sandbox/.claude /home/sandbox/.config /home/sandbox/.cache /home/sandbox/.gemini /home/sandbox/.codex /home/sandbox/.tmux.conf
 
-# Default plugin: ponytail (https://github.com/DietrichGebert/ponytail), which
+# Optional plugin: ponytail (https://github.com/DietrichGebert/ponytail), which
 # steers the agent toward the simplest solution that works. Installed as the
 # sandbox user so it lands in ~/.claude/plugins and is added to settings.json
 # (extraKnownMarketplaces + enabledPlugins). Neither step needs auth.
@@ -228,6 +227,9 @@ RUN su - sandbox -c 'claude plugin marketplace add DietrichGebert/ponytail \
     && echo "{\"ledger\": \"false\"}" | claude plugin configure ponytail@ponytail --values-stdin \
     && printf off > ~/.claude/.ponytail-band \
     && cp ~/.claude/plugins/marketplaces/ponytail/hooks/ponytail-statusline.sh ~/.claude/'
+
+RUN cd /home/sandbox/.claude/plugins \
+    && runuser -u sandbox -- node -e 'const p = require("./installed_plugins.json").plugins["ponytail@ponytail"][0]; console.log("Ponytail", p.version, p.gitCommitSha || require("child_process").execSync("git -C marketplaces/ponytail rev-parse HEAD").toString().trim())' >> /usr/local/share/parrock/versions
 
 # Trust /workspace up front: every container starts with a fresh ~/.claude.json, so
 # Claude Code would otherwise ask once per container. No settings key does this; the
@@ -311,6 +313,15 @@ RUN mkdir -p /workspace && chown "${USER_UID}:${USER_GID}" /workspace
 # This runs as the sandbox user (which has NOPASSWD apt-get), so no root needed.
 RUN printf '%s\n' \
     '#!/bin/bash' \
+    '# Keep setup errors available to the launcher despite podman run --rm.' \
+    'if bash /usr/local/share/parrock/container-workflow 2>/tmp/parrock-workflow.log; then' \
+    '    touch /tmp/parrock-workflow-ready' \
+    'else' \
+    '    cat /tmp/parrock-workflow.log >&2' \
+    '    touch /tmp/parrock-workflow-failed' \
+    '    sleep infinity & wait' \
+    '    exit 1' \
+    'fi' \
     'echo "[parrock] Refreshing package index..."' \
     'sudo apt-get update -qq 2>&1 || echo "[parrock] Warning: apt-get update failed (continuing anyway)"' \
     'echo "[parrock] Ready."' \

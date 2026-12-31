@@ -55,6 +55,10 @@ commands. Set PARROCK_QUIET=1 to turn both off (NO_COLOR drops the colour).
 
 OPTIONS:
   --path DIR            Use DIR as the project root  (default: current directory)
+  --workflow NAME       none (default) or superpowers
+  --ponytail            Enable Claude Code's Ponytail plugin (off by default)
+                        These settings persist until --down.
+  --versions            Show workflow and plugin versions in the built image
   --docker              Mount the host Podman/Docker socket so docker and
                         docker compose work inside. UNSAFE: anything inside
                         can then start a container that mounts any host path.
@@ -467,6 +471,10 @@ start_container() {
         -v "${project_dir}:/workspace:z"
         -v "${APT_CACHE_VOLUME}:/var/cache/apt/archives:z"
         --label "parrock.project=${project_dir}"
+        --label "parrock.workflow=${WORKFLOW:-none}"
+        --label "parrock.ponytail=${PONYTAIL:-false}"
+        -e "PARROCK_WORKFLOW=${WORKFLOW:-none}"
+        -e "PARROCK_PONYTAIL=${PONYTAIL:-false}"
     )
 
     # Forward API keys if set on the host; absence is not an error.
@@ -589,6 +597,9 @@ DO_REBUILD=false
 NO_CACHE=false
 DO_FIX_DNS=false
 DO_DOCKER=false
+DO_VERSIONS=false
+WORKFLOW=""
+PONYTAIL=""
 TRAILING_CMD=()
 HAS_TRAILING=false
 
@@ -610,6 +621,15 @@ while [[ $# -gt 0 ]]; do
             DO_DOWN=true; shift ;;
         --fix-dns)
             DO_FIX_DNS=true; shift ;;
+        --versions)
+            DO_VERSIONS=true; shift ;;
+        --workflow)
+            case ${2:-} in
+                none|superpowers) WORKFLOW=$2; shift 2 ;;
+                *) echo "Error: --workflow requires none or superpowers." >&2; exit 1 ;;
+            esac ;;
+        --ponytail)
+            PONYTAIL=true; shift ;;
         --docker)
             DO_DOCKER=true; shift ;;
         --path)
@@ -647,11 +667,15 @@ if $NO_CACHE && ! $DO_REBUILD; then
     exit 1
 fi
 actions=0
-for action in $DO_REBUILD $DO_LIST $DO_PRUNE $DO_DOWN $DO_FIX_DNS $HAS_TRAILING; do
+for action in $DO_VERSIONS $DO_REBUILD $DO_LIST $DO_PRUNE $DO_DOWN $DO_FIX_DNS $HAS_TRAILING; do
     if $action; then actions=$((actions + 1)); fi
 done
 if ((actions > 1)); then
-    echo "Error: --rebuild, --list, --prune, --down, --fix-dns and '-- COMMAND' cannot be combined." >&2
+    echo "Error: --versions, --rebuild, --list, --prune, --down, --fix-dns and '-- COMMAND' cannot be combined." >&2
+    exit 1
+fi
+if [[ -n $WORKFLOW$PONYTAIL ]] && ((actions)) && ! $HAS_TRAILING; then
+    echo "Error: workflow and Ponytail options only apply when starting or attaching." >&2
     exit 1
 fi
 for tool in podman flock; do
@@ -660,6 +684,9 @@ for tool in podman flock; do
         exit 1
     fi
 done
+if $DO_VERSIONS; then
+    exec podman run --rm --pull=never --network=none --entrypoint cat "$IMAGE_NAME" /usr/local/share/parrock/versions
+fi
 if $DO_REBUILD; then rebuild_image; exit 0; fi
 if $DO_LIST;    then cmd_list;      exit 0; fi
 if $DO_PRUNE;   then cmd_prune;     exit 0; fi
@@ -710,13 +737,40 @@ require_image
 
 lock_project "$CONTAINER_NAME"
 if ! is_running "$CONTAINER_NAME"; then
+    if [[ -n $WORKFLOW$PONYTAIL && $(podman image inspect --format '{{index .Labels "parrock.workflows"}}' "$IMAGE_NAME") != 1 ]]; then
+        echo "Error: run 'parrock --rebuild' to enable workflow selection." >&2
+        exit 1
+    fi
     start_container "$CONTAINER_NAME" "$PROJECT_DIR" "$DO_DOCKER"
 else
     echo "Attaching to existing container for ${PROJECT_DIR} ..." >&2
+    if [[ -n $WORKFLOW$PONYTAIL ]]; then
+        active=$(podman inspect --format '{{index .Config.Labels "parrock.workflow"}} {{index .Config.Labels "parrock.ponytail"}}' "$CONTAINER_NAME")
+        read -r workflow ponytail <<< "$active"
+        if [[ $workflow != "${WORKFLOW:-$workflow}" || $ponytail != "${PONYTAIL:-$ponytail}" ]]; then
+            echo "Error: running container has workflow=${workflow:-unknown} ponytail=${ponytail:-unknown}. Run 'parrock --down' for this project before switching." >&2
+            exit 1
+        fi
+    fi
     if $DO_DOCKER && [[ "$(podman inspect --format '{{index .Config.Labels "parrock.docker"}}' "$CONTAINER_NAME" 2>/dev/null)" != "true" ]]; then
         warn "--docker ignored; this container was started without it. Run 'parrock --down' and start again with --docker."
     fi
 fi 9>&-
+# Both interactive shells and one-off commands must see the selected workflow.
+# Older images lack the setup script and can still be attached without flags.
+podman exec "$CONTAINER_NAME" bash -c '
+    [[ -f /usr/local/share/parrock/container-workflow ]] || exit 0
+    for _ in {1..100}; do
+        [[ -e /tmp/parrock-workflow-ready ]] && exit 0
+        if [[ -e /tmp/parrock-workflow-failed ]]; then
+            echo "Error: workflow setup failed. Run parrock --down before retrying." >&2
+            cat /tmp/parrock-workflow.log >&2
+            exit 1
+        fi
+        sleep 0.1
+    done
+    echo "Error: workflow setup did not complete." >&2
+    exit 1' </dev/null 9>&-
 exec 9>&-
 
 # ---------------------------------------------------------------------------

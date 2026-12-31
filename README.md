@@ -78,6 +78,9 @@ fpath+=(/path/to/parrock/completions)
 | Command | Effect |
 |---|---|
 | `parrock [DIR]` / `--path DIR` | Start or attach a shell. Defaults to the current directory. |
+| `parrock --workflow NAME` | Choose `none` (default) or `superpowers` when starting a container. |
+| `parrock --ponytail` | Enable Ponytail for Claude Code with either workflow. Off by default. |
+| `parrock --versions` | Show Superpowers and Ponytail versions and commits in the built image. |
 | `parrock --docker` | Start with the host Podman/Docker socket mounted, so `docker` works inside. **Unsafe**, see [Security limits](#security-limits). Only applies when the container starts; `--down` first to switch. |
 | `parrock -- CMD ...` | Run one command in the container and return. The container keeps running. |
 | `parrock --down` / `--stop` | Stop and remove this project's container |
@@ -125,6 +128,25 @@ From the shell, `models` opens the same browser for both providers. For Phala mo
   <img src="assets/parrock-models-browser.png" alt="The model browser on its OpenRouter tab, searching for deep: a sortable table of prices, context size and date added, above a details panel for the selected model" width="700">
 </p>
 
+## Comparing agent workflows
+
+See [the profiling guide](PROFILING.md) for a four-way comparison using a real pytest bug and held-out tests.
+
+After upgrading, run `parrock --rebuild` once. Choose a workflow when starting a project container. Attaching without flags keeps the active settings. A conflicting flag stops the command before it runs. Use `parrock --down` to switch, which discards the container home and sign-ins but keeps changes in the project directory.
+
+- **none** leaves out Parrock's workflow instructions and agents. Project instructions and the assistant's built-in capabilities still apply.
+- **superpowers** exposes the [Superpowers](https://github.com/obra/superpowers) skills through `~/.claude/skills` and `~/.agents/skills` for Claude Code, Codex, OpenCode and Antigravity. This uses portable skills without provider-specific plugin hooks. Skill invocation and subagent support depend on the assistant.
+
+For a comparison, use two clean checkouts of the same commit, the same model and the same prompt. Leave Ponytail off in both runs to isolate the workflow.
+
+```bash
+parrock --versions
+parrock --path ./baseline -- cla
+parrock --path ./experiment --workflow superpowers -- cla
+```
+
+Inside a container, check `printenv PARROCK_WORKFLOW PARROCK_PONYTAIL` for its settings and `cat /usr/local/share/parrock/versions` for its build. A normal rebuild can reuse cached layers. `parrock --rebuild --no-cache` resolves the newest stable Superpowers version tag and refreshes Ponytail from its marketplace. Existing containers keep their original versions.
+
 ## Colors
 
 [`palette.json`](palette.json) sets the colors of the launch banner, the container terminal (background, cursor, selection and the 16 ANSI colors), the shell prompt, tmux, the model browser and the `parrock` theme in OpenCode. The default roles are the [Gruvbox Dark](https://github.com/morhetz/gruvbox#palette) hex values (MIT-licensed); Helix uses its own built-in Catppuccin Mocha theme, which `palette.json` does not change. The banner logo's 6-color gradient is generated at build time from two of those roles (`components.banner.gradient` in `palette.json`), rather than listed as fixed colors.
@@ -150,8 +172,8 @@ To change some of them, put just those in `~/.config/parrock/palette.json`, then
 **Claude Code:**
 - `claude`, plus `cla`, a shortcut for `claude --dangerously-skip-permissions`
 - All tools pre-allowed in `~/.claude/settings.json`; auto-update off (rebuild the image to update Claude Code)
-- `~/.claude/CLAUDE.md` describes the container to the agent and includes escalation rules for its `debugger` and `architect` subagents--these employ more expensive models.
-- [ponytail](https://github.com/DietrichGebert/ponytail) plugin, which steers the agent toward the simplest working solution. Its cost band and cost ledger are off because they mean nothing on a flat-rate subscription; its status-line badge shows the active mode.
+- `~/.claude/CLAUDE.md` describes the container to the agent.
+- [ponytail](https://github.com/DietrichGebert/ponytail) plugin (enabled with `--ponytail`), which steers the agent toward the simplest working solution. Its cost band and cost ledger are off because they mean nothing on a flat-rate subscription; its status-line badge shows the active mode.
 - `ANTHROPIC_API_KEY` passed in from the host if it is set. Without it, OAuth login opens in the host browser.
 - Opening a shell clears the screen and shows a launch banner with the main commands. `PARROCK_QUIET=1` turns both off; `NO_COLOR` drops the color.
 

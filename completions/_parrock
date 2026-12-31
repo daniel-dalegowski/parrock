@@ -12,9 +12,10 @@ if (( end < CURRENT )); then
     _normal
     return
 fi
+[[ ${words[CURRENT-1]} == --workflow ]] && { compadd none superpowers; return }
 [[ ${words[CURRENT-1]} == --path ]] && { _directories; return }
 
-opts=(--path --docker --down --stop --list --prune --rebuild --fix-dns --version --help)
+opts=(--path --workflow --ponytail --versions --docker --down --stop --list --prune --rebuild --fix-dns --version --help)
 (( ${words[(I)--rebuild]} && ${words[(I)--rebuild]} != CURRENT )) && opts=(--no-cache)
 local word=${cur##-#}
 for opt in $opts; do

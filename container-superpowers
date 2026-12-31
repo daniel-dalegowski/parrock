@@ -1,0 +1,10 @@
+#!/bin/bash
+# Resolve the newest stable semantic version only when this image layer builds.
+set -euo pipefail
+repo=https://github.com/obra/superpowers.git
+tag=$(git ls-remote --tags --refs "$repo" | sed -nE 's|.*refs/tags/(v[0-9]+\.[0-9]+\.[0-9]+)$|\1|p' | sort -V | tail -1)
+: "${tag:?No stable Superpowers tag found}"
+git clone --depth 1 --branch "$tag" "$repo" superpowers
+test -s superpowers/skills/using-superpowers/SKILL.md
+echo "Superpowers $tag $(git -C superpowers rev-parse HEAD)" > versions
+rm -rf superpowers/.git
